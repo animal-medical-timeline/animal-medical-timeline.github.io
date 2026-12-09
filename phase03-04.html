@@ -351,7 +351,7 @@ SECTIONS.forEach(section => {
               bodyColor: '#8b949e',
               callbacks: {
                 title: (items) => `測定: ${DATES[items[0].dataIndex]}`,
-                label: (context) => context.dataIndex===1 ? `測定値: ${context.parsed.y} ${item.unit}（既存資料に基づく統一単位）` : item.id==='ALT' && [0,8].includes(context.dataIndex) ? '測定値: >1000 U/L（台帳表記、原票未照合）' : `測定値: ${context.parsed.y} ${item.unit}`
+                label: (context) => context.dataIndex===1 ? `測定値: ${context.parsed.y} ${item.unit}（既存資料に基づく統一単位）` : item.id==='ALT' && [0,8].includes(context.dataIndex) ? (context.dataIndex===8 ? '測定値: >1000 U/L（飼い主による原本確認済み・希釈測定なし）' : '測定値: >1000 U/L（台帳表記、原票未照合）') : `測定値: ${context.parsed.y} ${item.unit}`
               }
             }
           },

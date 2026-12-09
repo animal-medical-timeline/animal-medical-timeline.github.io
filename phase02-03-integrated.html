@@ -749,7 +749,7 @@ new Chart(document.getElementById('cALT'), {
   data: { datasets: [lineDS('#E53E3E', ALT, 'ALT', { fill: true, borderWidth: 2.5 })] },
   options: (() => {
     const o = commonOptions(0, 2600, 200);
-    o.plugins.tooltip.callbacks.label = (ctx) => ctx.parsed.y == null ? 'ALT: 未測定' : (ALT_LIMIT_DATES.includes(DATES[ctx.dataIndex]) && ctx.parsed.y === 1000 ? 'ALT: >1000 U/L（台帳表記・原票画像未照合）' : `ALT: ${ctx.parsed.y} U/L`);
+    o.plugins.tooltip.callbacks.label = (ctx) => ctx.parsed.y == null ? 'ALT: 未測定' : (ALT_LIMIT_DATES.includes(DATES[ctx.dataIndex]) && ctx.parsed.y === 1000 ? (DATES[ctx.dataIndex]==='9/12' ? 'ALT: >1000 U/L（飼い主による原本確認済み・希釈測定なし）' : 'ALT: >1000 U/L（台帳表記・原票画像未照合）') : `ALT: ${ctx.parsed.y} U/L`);
     return o;
   })(),
   plugins: [phaseBgPlugin(), eventPlugin(), altLimitMarker].filter(Boolean)

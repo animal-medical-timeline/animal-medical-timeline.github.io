@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>May:フェーズ①-中期- CBC 血液検査 経時変化グラフ</title>
+<!-- Chart.js ＋ アノテーションプラグイン -->
+<script src="assets/chart.umd.js"></script>
+<script src="assets/chartjs-adapter-date-fns.bundle.min.js"></script>
+<script src="assets/chartjs-plugin-annotation.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Hiragino Sans','Meiryo','MS Gothic',sans-serif;
+     background:linear-gradient(135deg,#f0f4f8,#e8eef5);min-height:100vh;padding:16px;}
+.hd{background:#1e293b;border-radius:12px;padding:14px 22px;margin-bottom:12px;
+    display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;}
+.hd h1{color:#f8fafc;font-size:15px;font-weight:700;letter-spacing:.03em;}
+.hd p{color:#94a3b8;font-size:11px;margin-top:3px;}
+.tw{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+.btn{background:#334155;border:1px solid #64748b;color:#e2e8f0;border-radius:6px;
+     padding:4px 12px;font-size:11px;cursor:pointer;font-family:inherit;transition:.15s;}
+.btn:hover{background:#475569;}.btn.off{background:#0f172a;border-color:#334155;color:#64748b;}
+.bdl{background:#1d4ed8;border:1px solid #3b82f6;color:#eff6ff;border-radius:6px;
+     padding:4px 14px;font-size:11px;cursor:pointer;font-family:inherit;transition:.15s;}
+.bdl:hover{background:#2563eb;}
+.lp{background:#fff;border-radius:10px;padding:10px 18px;margin-bottom:10px;
+    display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;
+    box-shadow:0 1px 4px rgba(0,0,0,.08);}
+.li{display:flex;align-items:center;gap:6px;font-size:11px;}
+.sp{width:1px;height:18px;background:#e2e8f0;}
+.co{background:#fff;border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,.10);
+    padding:10px 10px 6px;overflow-x:auto;}
+.pn{position:relative;display:block;}
+.pn+.pn{border-top:1px solid #e8edf2;}
+.pt{position:absolute;left:6px;top:50%;transform:translateY(-50%);
+    font-size:9px;font-weight:700;writing-mode:vertical-rl;
+    letter-spacing:.05em;opacity:.5;pointer-events:none;z-index:2;}
+.ft{margin-top:10px;background:#fff;border-radius:8px;padding:10px 18px;
+    font-size:10px;color:#64748b;line-height:2.0;
+    box-shadow:0 1px 4px rgba(0,0,0,.06);}
+.ft strong{color:#475569;}
+</style>
+<style>.may-nav,.may-note{max-width:1200px;margin:0 auto 14px;padding:12px 16px;background:#fff;color:#334155;border:1px solid #dbe3eb;border-radius:8px;font:14px/1.7 sans-serif}.may-nav{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}.may-nav a{color:#245b89}.may-note{margin-top:16px}.chart-wrap,.co{max-width:100%}@media(max-width:600px){body{padding:8px}.header,.hd{padding:12px}.btn,.btn-dl,.bdl{min-height:36px}.footer,.ft{font-size:12px}.card{padding:10px}.card-title{font-size:14px}}</style></head>
+<body><nav aria-label="掲載値の根拠" style="box-sizing:border-box;max-width:1100px;margin:12px auto;padding:8px 14px;background:#e9f4f1;color:#174438;border:1px solid #a7c7bd;border-radius:8px"><a style="color:#175343" href="data-guide.html">採用した検査値とその根拠</a></nav><aside class="may-reference-note" style="box-sizing:border-box;max-width:1100px;margin:12px auto;padding:10px 14px;border:1px solid #9bb7b2;border-radius:8px;background:#eaf4f1;color:#173e34">検査機器・測定法をまたぐため、各採血当時の基準帯は表示していません。<a style="color:#165b4d;text-decoration:underline" href="reference-guide.html">機器別の比較参考範囲と出典</a>は別表にまとめています。</aside><script>
+(() => {
+ if(!window.Chart) return;
+ const SourceChart=window.Chart;
+ window.Chart=class extends SourceChart {
+  constructor(canvas,config){
+   const options=config.options||{},scales=options.scales||{};
+   const limits=new Map();
+   for(const ds of config.data?.datasets||[]){
+    const ids=Object.keys(scales);
+    const yid=ds.yAxisID||ids.find(id=>id.startsWith('y'))||'y';
+    for(const row of ds.data||[]){
+     const v=typeof row==='number'?row:row?.y;
+     if(!Number.isFinite(v))continue;
+     const l=limits.get(yid)||[v,v];
+     l[0]=Math.min(l[0],v);l[1]=Math.max(l[1],v);limits.set(yid,l);
+    }
+   }
+   for(const [id,[lo,hi]] of limits){
+    const axis=scales[id];if(!axis||axis.type==='logarithmic')continue;
+    const pad=Math.max((hi-lo)*.035,Math.abs(hi)*.008,.001);
+    if(Number.isFinite(axis.min)&&lo<axis.min)axis.min=lo-pad;
+    if(Number.isFinite(axis.max)&&hi>=axis.max)axis.max=hi+pad;
+   }
+   super(canvas,config);
+  }
+ };
+})();
+</script>
+<nav class="may-nav"><a href="index.html">← 検査値の推移・トップページ</a><span>Donor 1 — May / Case 001</span></nav>
+<div class="hd">
+  <div>
+    <h1>🐶 May:フェーズ①-中期-（ビーグル・メス・10歳） CBC 血液検査 経時変化グラフ</h1>
+    <p>WBC（白血球）／ RBC（赤血球）／ Hb（ヘモグロビン）／ HCT（赤血球容積） 2025年5月30日〜2025年10月18日（採血日ベース）</p>
+  </div>
+  <div class="tw">
+    <button class="btn" id="btnEv" onclick="togEv()">✓ 治療イベント</button>
+    <button class="btn" id="btnFrazil" onclick="togFrazil()">✓ フラジール期間</button>
+    <button class="bdl" onclick="dlPNG()">↓ PNG保存</button>
+  </div>
+</div>
+
+<div class="lp">
+  <div class="li"><svg width="28" height="10"><line x1="0" y1="5" x2="28" y2="5" stroke="#7C3AED" stroke-width="2.5"/><circle cx="14" cy="5" r="3.5" fill="#7C3AED"/></svg><span style="font-weight:700;color:#7C3AED">WBC（K/µL）</span></div>
+  <div class="li"><svg width="28" height="10"><line x1="0" y1="5" x2="28" y2="5" stroke="#DC2626" stroke-width="2.5"/><circle cx="14" cy="5" r="3.5" fill="#DC2626"/></svg><span style="font-weight:700;color:#DC2626">RBC（M/µL）</span></div>
+  <div class="li"><svg width="28" height="10"><line x1="0" y1="5" x2="28" y2="5" stroke="#2563EB" stroke-width="2.5"/><circle cx="14" cy="5" r="3.5" fill="#2563EB"/></svg><span style="font-weight:700;color:#2563EB">Hb（g/dL）</span></div>
+  <div class="li"><svg width="28" height="10"><line x1="0" y1="5" x2="28" y2="5" stroke="#059669" stroke-width="2.5"/><circle cx="14" cy="5" r="3.5" fill="#059669"/></svg><span style="font-weight:700;color:#059669">HCT（%）</span></div>
+  <div class="sp"></div>
+
+
+  <div class="sp"></div>
+  <div class="li"><svg width="18" height="18"><line x1="9" y1="0" x2="9" y2="18" stroke="#DC2626" stroke-width="2"/></svg><span style="color:#DC2626">PSL 高用量期</span></div>
+  <div class="li"><svg width="18" height="18"><line x1="9" y1="0" x2="9" y2="18" stroke="#059669" stroke-width="2"/></svg><span style="color:#059669">リバガード・ユベラ開始</span></div>
+  <div class="li"><svg width="18" height="18"><line x1="9" y1="0" x2="9" y2="18" stroke="#7C3AED" stroke-width="2"/></svg><span style="color:#7C3AED">シクロスポリン開始</span></div>
+  <div class="li"><svg width="18" height="18"><line x1="9" y1="0" x2="9" y2="18" stroke="#92400E" stroke-width="1.5" stroke-dasharray="5,3"/></svg><span style="color:#92400E">PSL テーパリング開始</span></div>
+  <div class="sp"></div>
+  <div class="li"><svg width="22" height="12"><rect x="0" y="0" width="22" height="12" fill="rgba(124,58,237,0.12)" stroke="rgba(124,58,237,0.4)" stroke-width="1" rx="2"/></svg><span style="color:#7C3AED">フラジール使用期間</span></div>
+</div>
+
+<div class="co" id="chartOuter">
+  <div class="pn" id="pnWBC"><span class="pt" style="color:#7C3AED">WBC</span><canvas id="cWBC"></canvas></div>
+  <div class="pn" id="pnRBC"><span class="pt" style="color:#DC2626">RBC</span><canvas id="cRBC"></canvas></div>
+  <div class="pn" id="pnHb" ><span class="pt" style="color:#2563EB">Hb</span> <canvas id="cHb"></canvas></div>
+  <div class="pn" id="pnHCT"><span class="pt" style="color:#059669">HCT</span><canvas id="cHCT"></canvas></div>
+</div>
+
+<div class="ft">
+  <strong>【対象期間】</strong> 2025年5月30日 〜 2025年10月18日（May:フェーズ①-中期-）<br>
+  <strong>【軸構成】</strong> 横軸は日付ベースの時系列軸（Time Scale）を使用し、「YYYY年M月」形式の目盛りを表示しています。肝酵素グラフと同じフォーマットで整理されています。<br>
+  <strong>【フラジール】</strong> 2025/06/28〜07/19（3週間）抗生剤使用期間（薄紫シェード）。<br>
+  <strong>【操作】</strong> 各データポイントにホバーで数値表示。「治療イベント」「フラジール期間」ボタンで表示切替。「PNG保存」ボタンで全グラフを統合した画像をダウンロードできます。
+</div>
+
+<script>
+const RAW_DATA = [
+  { date: '2025-05-30', wbc: 16.7, rbc: 5.86, hgb: 13.6, hct: 39.3 },
+  { date: '2025-06-02', wbc: 18.4, rbc: 5.78, hgb: 13.5, hct: 38.9 },
+  { date: '2025-06-14', wbc: 12.5, rbc: 5.49, hgb: 12.8, hct: 37.3 },
+  { date: '2025-06-28', wbc: 12.5, rbc: 5.62, hgb: 13.2, hct: 38.0 },
+  { date: '2025-07-19', wbc: 13.6, rbc: 5.61, hgb: 13.1, hct: 38.1 },
+  { date: '2025-08-02', wbc: 16.5, rbc: 5.51, hgb: 13.0, hct: 37.8 },
+  { date: '2025-08-16', wbc: 14.6, rbc: 5.21, hgb: 12.4, hct: 35.1 },
+  { date: '2025-08-30', wbc: 14.6, rbc: 5.76, hgb: 13.6, hct: 38.5 },
+  { date: '2025-09-13', wbc: 18.6, rbc: 5.43, hgb: 12.6, hct: 36.7 },
+  { date: '2025-10-04', wbc: 15.5, rbc: 5.22, hgb: 12.4, hct: 35.1 },
+  { date: '2025-10-18', wbc: 21.3, rbc: 4.88, hgb: 11.4, hct: 33.1 }
+];
+
+const dataWBC = RAW_DATA.map(r => ({ x: r.date, y: r.wbc }));
+const dataRBC = RAW_DATA.map(r => ({ x: r.date, y: r.rbc }));
+const dataHb  = RAW_DATA.map(r => ({ x: r.date, y: r.hgb }));
+const dataHCT = RAW_DATA.map(r => ({ x: r.date, y: r.hct }));
+
+const EVENTS = [
+  { date: '2025-06-02', label: 'PSL 高用量期', color: '#DC2626', dash: [] },
+  { date: '2025-08-30', label: 'リバガード・ユベラ開始', color: '#059669', dash: [] },
+  { date: '2025-10-18', label: 'シクロスポリン開始', color: '#7C3AED', dash: [] },
+  { date: '2025-10-18', label: 'PSL 1.5→1.25錠', color: '#92400E', dash: [6, 3] }
+];
+
+let showEv = true;
+let showFrazil = true;
+
+function evAnn() {
+  const a = {};
+  
+  if (showFrazil) {
+    a['frazilBand'] = {
+      type: 'box',
+      xMin: '2025-06-28',
+      xMax: '2025-07-19',
+      backgroundColor: 'rgba(124,58,237,0.08)',
+      borderColor: 'rgba(124,58,237,0.35)',
+      borderWidth: 1,
+      label: { display: false }
+    };
+  }
+
+  if (showEv) {
+    EVENTS.forEach((ev, i) => {
+      a['ev' + i] = {
+        type: 'line',
+        xMin: ev.date,
+        xMax: ev.date,
+        borderColor: ev.color,
+        borderWidth: 2,
+        borderDash: ev.dash || []
+      };
+    });
+  }
+  return a;
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y);
+  ctx.quadraticCurveTo(x+w,y,   x+w,y+r);
+  ctx.lineTo(x+w,y+h-r);
+  ctx.quadraticCurveTo(x+w,y+h, x+w-r,y+h);
+  ctx.lineTo(x+r,y+h);
+  ctx.quadraticCurveTo(x,y+h,   x,y+h-r);
+  ctx.lineTo(x,y+r);
+  ctx.quadraticCurveTo(x,y,     x+r,y);
+  ctx.closePath();
+}
+
+const evLP = {
+  id: 'evLP',
+  afterDraw(chart) {
+    if (!showEv) return;
+    const c = chart.ctx, xScale = chart.scales.x, area = chart.chartArea;
+    const FONT = "bold 9px 'Hiragino Sans','Meiryo',sans-serif";
+    const PAD_X = 6, PAD_Y = 3;
+    const ROW_H = 14 + PAD_Y * 2 + 2;
+    const ROW_GAP = 3;
+    const MAX_ROWS = 10;
+
+    c.save();
+    c.font = FONT;
+    const items = EVENTS.map(ev => {
+      const tw = c.measureText(ev.label).width;
+      const bw = tw + PAD_X * 2;
+      const bh = ROW_H;
+      const px = xScale.getPixelForValue(new Date(ev.date).getTime());
+      return { ...ev, tw, bw, bh, px, lx: px - bw / 2 };
+    });
+    c.restore();
+
+    const placed = Array.from({ length: MAX_ROWS }, () => []);
+    items.forEach(item => {
+      let row = 0;
+      while (row < MAX_ROWS) {
+        const rx = item.lx + item.bw;
+        const conflict = placed[row].some(p => !(rx + 2 < p.lx || item.lx > p.rx + 2));
+        if (!conflict) { placed[row].push({ lx: item.lx, rx }); item.row = row; break; }
+        row++;
+      }
+      if (item.row === undefined) item.row = MAX_ROWS - 1;
+    });
+
+    const TOP = area.top + 6;
+    items.forEach(item => { item.by = TOP + item.row * (ROW_H + ROW_GAP); });
+
+    items.forEach(item => {
+      const { px, lx, by, bw, bh, color, label, dash } = item;
+
+      c.save();
+      c.strokeStyle = color; c.lineWidth = 1; c.globalAlpha = 0.55;
+      c.setLineDash([2, 3]);
+      c.beginPath(); c.moveTo(px, by + bh); c.lineTo(px, area.bottom); c.stroke();
+      c.restore();
+
+      c.save();
+      c.shadowColor = "rgba(0,0,0,0.10)"; c.shadowBlur = 4; c.shadowOffsetY = 1;
+      roundRect(c, lx, by, bw, bh, 4);
+      c.fillStyle = "rgba(255,255,255,0.95)"; c.fill();
+      c.restore();
+
+      c.save();
+      roundRect(c, lx, by, bw, bh, 4);
+      c.strokeStyle = color; c.lineWidth = 1.5;
+      if (dash) c.setLineDash(dash);
+      c.stroke();
+      c.restore();
+
+      c.save();
+      c.font = FONT; c.fillStyle = color;
+      c.textBaseline = "middle"; c.textAlign = "center";
+      c.fillText(label, px, by + bh / 2);
+      c.restore();
+    });
+  }
+};
+
+const YW = 60;
+const CW = Math.max((window.innerWidth || 1200) - 60, 720);
+
+function mkC(id, pid, h) {
+  const el = document.getElementById(id);
+  el.width = CW;
+  el.height = h;
+  document.getElementById(pid).style.height = h + 'px';
+  return el;
+}
+
+const TTP = {
+  backgroundColor: '#fff',
+  borderColor: '#e2e8f0',
+  borderWidth: 1,
+  titleColor: '#1e293b',
+  bodyColor: '#334155',
+  titleFont: { size: 11, weight: 'bold' },
+  bodyFont: { size: 11 },
+  padding: 9
+};
+
+const sharedXScale = {
+  type: 'time',
+  time: { unit: 'month', tooltipFormat: 'yyyy-MM-dd', displayFormats: { month: 'M月' } },
+  min: '2025-05-20',
+  max: '2025-10-31',
+  grid: { color: '#e8edf2' },
+  ticks: {
+    display: false,
+    maxRotation: 0,
+    minRotation: 0,
+    font: { size: 10 },
+    color: '#475569',
+    autoSkip: false,
+    callback(value) {
+      const d = new Date(value);
+      const m = d.getMonth();
+      const y = d.getFullYear();
+      return m === 0 ? [`${y}年`, "1月"] : `${m+1}月`;
+    }
+  },
+  afterFit: ax => { ax.paddingLeft = 14; }
+};
+
+const cWBC = mkC('cWBC', 'pnWBC', 240);
+const chWBC = new Chart(cWBC.getContext('2d'), {
+  type: 'line', plugins: [evLP],
+  data: { datasets: [{ label: 'WBC', data: dataWBC, borderColor: '#7C3AED', backgroundColor: 'rgba(124,58,237,.06)', pointBackgroundColor: '#7C3AED', pointRadius: 4.5, pointHoverRadius: 7, borderWidth: 2.2, tension: 0 }] },
+  options: {
+    responsive: false, animation: { duration: 300 }, interaction: { mode: 'index', intersect: false },
+    layout: { padding: { left: 4, right: 6, top: 40, bottom: 0 } },
+    plugins: { legend: { display: false }, tooltip: { ...TTP, callbacks: { title: its => its[0].raw.x, label: it => ` WBC: ${it.raw.y.toLocaleString()} K/µL` } },
+      annotation: { annotations: { ...evAnn() } } },
+    scales: { x: sharedXScale, y: { type: 'linear', position: 'left', min: 0, max: 25, afterFit: ax => { ax.width = YW; }, title: { display: true, text: 'WBC（K/µL）', color: '#7C3AED', font: { size: 9 } }, ticks: { font: { size: 9 }, color: '#7C3AED', callback: v => String(v) }, grid: { color: '#e8edf2' } } }
+  }
+});
+
+const cRBC = mkC('cRBC', 'pnRBC', 155);
+const chRBC = new Chart(cRBC.getContext('2d'), {
+  type: 'line',
+  data: { datasets: [{ label: 'RBC', data: dataRBC, borderColor: '#DC2626', backgroundColor: 'rgba(220,38,38,.06)', pointBackgroundColor: '#DC2626', pointRadius: 4.5, pointHoverRadius: 7, borderWidth: 2.2, tension: 0 }] },
+  options: {
+    responsive: false, animation: { duration: 300 }, interaction: { mode: 'index', intersect: false },
+    layout: { padding: { left: 4, right: 6, top: 4, bottom: 0 } },
+    plugins: { legend: { display: false }, tooltip: { ...TTP, callbacks: { title: its => its[0].raw.x, label: it => ` RBC: ${it.raw.y} M/µL` } },
+      annotation: { annotations: { ...evAnn() } } },
+    scales: { x: sharedXScale, y: { type: 'linear', position: 'left', min: 4, max: 7, afterFit: ax => { ax.width = YW; }, title: { display: true, text: 'RBC（M/µL）', color: '#DC2626', font: { size: 9 } }, ticks: { font: { size: 9 }, color: '#DC2626', stepSize: 1 }, grid: { color: '#e8edf2' } } }
+  }
+});
+
+const cHb = mkC('cHb', 'pnHb', 155);
+const chHb = new Chart(cHb.getContext('2d'), {
+  type: 'line',
+  data: { datasets: [{ label: 'Hb', data: dataHb, borderColor: '#2563EB', backgroundColor: 'rgba(37,99,235,.06)', pointBackgroundColor: '#2563EB', pointRadius: 4.5, pointHoverRadius: 7, borderWidth: 2.2, tension: 0 }] },
+  options: {
+    responsive: false, animation: { duration: 300 }, interaction: { mode: 'index', intersect: false },
+    layout: { padding: { left: 4, right: 6, top: 4, bottom: 0 } },
+    plugins: { legend: { display: false }, tooltip: { ...TTP, callbacks: { title: its => its[0].raw.x, label: it => ` Hb: ${it.raw.y} g/dL` } },
+      annotation: { annotations: { ...evAnn() } } },
+    scales: { x: sharedXScale, y: { type: 'linear', position: 'left', min: 8, max: 18, afterFit: ax => { ax.width = YW; }, title: { display: true, text: 'Hb（g/dL）', color: '#2563EB', font: { size: 9 } }, ticks: { font: { size: 9 }, color: '#2563EB', stepSize: 2 }, grid: { color: '#e8edf2' } } }
+  }
+});
+
+const cHCT = mkC('cHCT', 'pnHCT', 220);
+const chHCT = new Chart(cHCT.getContext('2d'), {
+  type: 'line',
+  data: { datasets: [{ label: 'HCT', data: dataHCT, borderColor: '#059669', backgroundColor: 'rgba(5,150,105,.06)', pointBackgroundColor: '#059669', pointRadius: 4.5, pointHoverRadius: 7, borderWidth: 2.2, tension: 0 }] },
+  options: {
+    responsive: false, animation: { duration: 300 }, interaction: { mode: 'index', intersect: false },
+    layout: { padding: { left: 4, right: 6, top: 4, bottom: 12 } },
+    plugins: { legend: { display: false }, tooltip: { ...TTP, callbacks: { title: its => its[0].raw.x, label: it => ` HCT: ${it.raw.y} %` } },
+      annotation: { annotations: { ...evAnn() } } },
+    scales: {
+      x: {
+        ...sharedXScale,
+        ticks: {
+          ...sharedXScale.ticks,
+          display: true
+        }
+      },
+      y: { type: 'linear', position: 'left', min: 20, max: 55, afterFit: ax => { ax.width = YW; }, title: { display: true, text: 'HCT（%）', color: '#059669', font: { size: 9 } }, ticks: { font: { size: 9 }, color: '#059669', stepSize: 10 }, grid: { color: '#e8edf2' } }
+    }
+  }
+});
+
+const allC = [
+  { ch: chWBC, ann: () => ({ ...evAnn() }) },
+  { ch: chRBC, ann: () => ({ ...evAnn() }) },
+  { ch: chHb,  ann: () => ({ ...evAnn() }) },
+  { ch: chHCT, ann: () => ({ ...evAnn() }) },
+];
+
+function togEv() {
+  showEv = !showEv;
+  const btn = document.getElementById('btnEv');
+  btn.textContent = (showEv ? '✓ ' : '') + '治療イベント';
+  btn.className = 'btn' + (showEv ? '' : ' off');
+  allC.forEach(({ ch, ann }) => { ch.options.plugins.annotation.annotations = ann(); ch.update(); });
+}
+
+function togFrazil() {
+  showFrazil = !showFrazil;
+  const btn = document.getElementById('btnFrazil');
+  btn.textContent = (showFrazil ? '✓ ' : '') + 'フラジール期間';
+  btn.className = 'btn' + (showFrazil ? '' : ' off');
+  allC.forEach(({ ch, ann }) => { ch.options.plugins.annotation.annotations = ann(); ch.update(); });
+}
+
+function dlPNG() {
+  const cs = [cWBC, cRBC, cHb, cHCT];
+  const tH = cs.reduce((s, c) => s + c.height, 0);
+  const tmp = document.createElement('canvas');
+  tmp.width = CW; tmp.height = tH;
+  const tc = tmp.getContext('2d');
+  tc.fillStyle = '#fff'; tc.fillRect(0, 0, tmp.width, tmp.height);
+  let yo = 0; cs.forEach(c => { tc.drawImage(c, 0, yo); yo += c.height; });
+  const lk = document.createElement('a');
+  lk.download = 'May_Phase1_Mid_CBC_chart.png';
+  lk.href = tmp.toDataURL('image/png');
+  document.body.appendChild(lk); lk.click(); document.body.removeChild(lk);
+}
+</script>
+<aside class="may-note"><strong>グラフ閲覧上の留意事項</strong><br>測定点間の直線は経過を読み取るための結線であり、測定していない時点の実測値を示すものではありません。縦軸の範囲は項目・期間ごとに異なります。治療イベントと検査値の時間的関係は、因果関係を確定するものではありません。検査値の採用根拠・確認範囲は「採用した検査値とその根拠」をご覧ください。</aside><p class="may-note">小さい画面ではグラフを左右にスクロールできます。</p></body>
+</html>

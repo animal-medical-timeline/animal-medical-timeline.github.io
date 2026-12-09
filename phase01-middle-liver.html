@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>May:フェーズ①-中期- 肝酵素 経時変化グラフ</title>
+<script src="assets/chart.umd.js"></script>
+<script src="assets/chartjs-adapter-date-fns.bundle.min.js"></script>
+<script src="assets/chartjs-plugin-annotation.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Hiragino Sans','Meiryo','MS Gothic',sans-serif;
+    background: linear-gradient(135deg, #f0f4f8 0%, #e8eef5 100%);
+    min-height: 100vh;
+    padding: 16px;
+  }
+
+  /* ── ヘッダー ── */
+  .header {
+    background: #1e293b;
+    border-radius: 12px;
+    padding: 14px 22px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .header h1 { color: #f8fafc; font-size: 15px; font-weight: 700; letter-spacing: .03em; }
+  .header p  { color: #94a3b8; font-size: 11px; margin-top: 3px; }
+  .toggle-area { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .btn {
+    background: #334155; border: 1px solid #64748b; color: #e2e8f0;
+    border-radius: 6px; padding: 4px 12px; font-size: 11px;
+    cursor: pointer; font-family: inherit; transition: all .15s;
+  }
+  .btn:hover { background: #475569; }
+  .btn.off { background: #0f172a; border-color: #334155; color: #64748b; }
+  .btn-dl {
+    background: #1d4ed8; border: 1px solid #3b82f6; color: #eff6ff;
+    border-radius: 6px; padding: 4px 14px; font-size: 11px;
+    cursor: pointer; font-family: inherit; transition: all .15s;
+  }
+  .btn-dl:hover { background: #2563eb; }
+
+  /* ── 凡例パネル ── */
+  .legend-panel {
+    background: #fff; border-radius: 10px; padding: 10px 18px;
+    margin-bottom: 10px; display: flex; flex-wrap: wrap;
+    gap: 8px 20px; align-items: center;
+    box-shadow: 0 1px 4px rgba(0,0,0,.08);
+  }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 11px; }
+  .legend-item svg { flex-shrink: 0; }
+  .sep { width: 1px; height: 18px; background: #e2e8f0; }
+
+  /* ── チャート ── */
+  .chart-wrap {
+    background: #fff; border-radius: 10px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.10);
+    padding: 12px 10px 8px;
+    overflow-x: auto;
+  }
+  canvas { display: block; }
+
+  /* ── フッター ── */
+  .footer {
+    margin-top: 10px; background: #fff; border-radius: 8px;
+    padding: 8px 16px; font-size: 10px; color: #64748b;
+    line-height: 1.9; box-shadow: 0 1px 4px rgba(0,0,0,.06);
+  }
+  .footer strong { color: #475569; }
+</style>
+<style>.may-nav,.may-note{max-width:1200px;margin:0 auto 14px;padding:12px 16px;background:#fff;color:#334155;border:1px solid #dbe3eb;border-radius:8px;font:14px/1.7 sans-serif}.may-nav{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}.may-nav a{color:#245b89}.may-note{margin-top:16px}.chart-wrap,.co{max-width:100%}@media(max-width:600px){body{padding:8px}.header,.hd{padding:12px}.btn,.btn-dl,.bdl{min-height:36px}.footer,.ft{font-size:12px}.card{padding:10px}.card-title{font-size:14px}}</style></head>
+<body><nav aria-label="掲載値の根拠" style="box-sizing:border-box;max-width:1100px;margin:12px auto;padding:8px 14px;background:#e9f4f1;color:#174438;border:1px solid #a7c7bd;border-radius:8px"><a style="color:#175343" href="data-guide.html">採用した検査値とその根拠</a>　<a href="data-guide.html#aug13">外注検査の採血日・結果日</a></nav><aside class="may-reference-note" style="box-sizing:border-box;max-width:1100px;margin:12px auto;padding:10px 14px;border:1px solid #9bb7b2;border-radius:8px;background:#eaf4f1;color:#173e34">検査機器・測定法をまたぐため、各採血当時の基準帯は表示していません。<a style="color:#165b4d;text-decoration:underline" href="reference-guide.html">機器別の比較参考範囲と出典</a>は別表にまとめています。</aside><script>
+(() => {
+ if(!window.Chart) return;
+ const SourceChart=window.Chart;
+ window.Chart=class extends SourceChart {
+  constructor(canvas,config){
+   const options=config.options||{},scales=options.scales||{};
+   const limits=new Map();
+   for(const ds of config.data?.datasets||[]){
+    const ids=Object.keys(scales);
+    const yid=ds.yAxisID||ids.find(id=>id.startsWith('y'))||'y';
+    for(const row of ds.data||[]){
+     const v=typeof row==='number'?row:row?.y;
+     if(!Number.isFinite(v))continue;
+     const l=limits.get(yid)||[v,v];
+     l[0]=Math.min(l[0],v);l[1]=Math.max(l[1],v);limits.set(yid,l);
+    }
+   }
+   for(const [id,[lo,hi]] of limits){
+    const axis=scales[id];if(!axis||axis.type==='logarithmic')continue;
+    const pad=Math.max((hi-lo)*.035,Math.abs(hi)*.008,.001);
+    if(Number.isFinite(axis.min)&&lo<axis.min)axis.min=lo-pad;
+    if(Number.isFinite(axis.max)&&hi>=axis.max)axis.max=hi+pad;
+   }
+   super(canvas,config);
+  }
+ };
+})();
+</script><aside role="note" style="margin:12px auto;padding:10px 14px;max-width:1100px;background:#fff2d8;color:#513a15;border:1px solid #d6bb82;border-radius:8px;line-height:1.6">外注の肝胆道系は2025年8月13日採血、8月16日結果確認。別に記録された8月16日の血算は移動していません。</aside>
+<nav class="may-nav"><a href="index.html">← 検査値の推移・トップページ</a><span>Donor 1 — May / Case 001</span></nav>
+
+<!-- ヘッダー -->
+<div class="header">
+  <div>
+    <h1>🐶 May:フェーズ①-中期-（ビーグル・メス・10歳）　肝酵素 経時変化グラフ</h1>
+    <p>ALT / AST / ALP　　2025年5月30日 〜 2025年10月18日（採血日ベース）</p>
+  </div>
+  <div class="toggle-area">
+    <button class="btn"    id="btnEvents"  onclick="toggleEvents()">✓ イベントライン</button>
+    <button class="btn"    id="btnFrazil"  onclick="toggleFrazil()">✓ フラジール期間</button>
+    <button class="btn-dl"                 onclick="downloadPNG()">↓ PNG保存</button>
+  </div>
+</div>
+
+<!-- 凡例 -->
+<div class="legend-panel">
+  <!-- 折れ線 -->
+  <div class="legend-item">
+    <svg width="30" height="10"><line x1="0" y1="5" x2="30" y2="5" stroke="#E53E3E" stroke-width="2.5"/><circle cx="15" cy="5" r="3.5" fill="#E53E3E"/></svg>
+    <span style="font-weight:700;color:#E53E3E">ALT（肝細胞傷害）</span>
+    
+  </div>
+  <div class="legend-item">
+    <svg width="30" height="10"><line x1="0" y1="5" x2="30" y2="5" stroke="#2B6CB0" stroke-width="2.5"/><circle cx="15" cy="5" r="3.5" fill="#2B6CB0"/></svg>
+    <span style="font-weight:700;color:#2B6CB0">AST（肝・筋傷害）</span>
+    
+  </div>
+  <div class="legend-item">
+    <svg width="30" height="10"><line x1="0" y1="5" x2="30" y2="5" stroke="#276749" stroke-width="2.5"/><circle cx="15" cy="5" r="3.5" fill="#276749"/></svg>
+    <span style="font-weight:700;color:#276749">ALP（胆道・骨・肝）</span>
+    
+  </div>
+  <div class="sep"></div>
+  <!-- イベント縦線 -->
+  <div class="legend-item">
+    <svg width="18" height="18"><line x1="9" y1="0" x2="9" y2="18" stroke="#059669" stroke-width="2"/></svg>
+    <span style="color:#059669">リバガード・ユベラ開始</span>
+  </div>
+  <div class="legend-item">
+    <svg width="18" height="18"><line x1="9" y1="0" x2="9" y2="18" stroke="#7C3AED" stroke-width="2"/></svg>
+    <span style="color:#7C3AED">シクロスポリン開始</span>
+  </div>
+  <div class="legend-item">
+    <svg width="18" height="18"><line x1="9" y1="0" x2="9" y2="18" stroke="#92400E" stroke-width="1.5" stroke-dasharray="5,3"/></svg>
+    <span style="color:#92400E">PSL 1.5→1.25錠</span>
+  </div>
+  <div class="sep"></div>
+  <!-- 期間シェード -->
+  <div class="legend-item">
+    <svg width="30" height="14"><rect x="0" y="0" width="30" height="14" fill="rgba(124,58,237,0.12)" stroke="rgba(124,58,237,0.4)" stroke-width="1" rx="2"/></svg>
+    <span style="color:#7C3AED">フラジール使用期間</span>
+  </div>
+</div>
+
+<!-- グラフ -->
+<div class="chart-wrap">
+  <canvas id="myChart" height="480"></canvas>
+</div>
+
+<!-- フッター -->
+<div class="footer">
+  <strong>【対象期間】</strong> 2025年5月30日 〜 2025年10月18日（May:フェーズ①-中期-）<br>
+  <strong>【フラジール】</strong> 2025/06/28〜07/19（3週間）抗生剤使用期間（薄紫シェード）。<br>
+  <strong>【肝保護薬】</strong> 2025/08/30 リバガード・ユベラ開始。<br>
+  <strong>【免疫抑制剤・テーパリング】</strong> 2025/10/18 シクロスポリン開始、PSLテーパリング開始（1.5→1.25錠）。<br>
+  <strong>【操作】</strong> 各データポイントにホバーで数値表示。右上ボタンで各ライン・期間シェードの表示切替。PNG保存ボタンで画像ダウンロード。
+</div>
+
+<script>
+// ── データ ───────────────────────────────────────────────────────────────────
+const RAW = [
+  ["2025-05-30", 1064, 108, 211],
+  ["2025-06-02",  862, 111, 192],
+  ["2025-06-14",  932,  91, 197],
+  ["2025-06-28",  364,  80, 104],
+  ["2025-07-19",  792, 106, 160],
+  ["2025-08-02",  370,  68, 115],
+  ["2025-08-13",  395,  51, 120],
+  ["2025-08-30",  748,  53, 183],
+  ["2025-09-13",  736,  61, 221],
+  ["2025-10-04",  537,  85, 273],
+  ["2025-10-18",  570,  94, 213]
+];
+
+const altData = RAW.map(r => ({ x: r[0], y: r[1] }));
+const astData = RAW.map(r => ({ x: r[0], y: r[2] }));
+const alpData = RAW.map(r => ({ x: r[0], y: r[3] }));
+
+const Y_TICKS = [0,50,100,150,200,250,300,400,500,600,700,800,900,1000,1100];
+
+// ── イベント定義 ──────────────────────────────────────────────────────────────
+const EVENTS = [
+  { date:"2025-08-30", label:"リバガード・ユベラ開始", color:"#059669" },
+  { date:"2025-10-18", label:"シクロスポリン開始",     color:"#7C3AED" },
+  { date:"2025-10-18", label:"PSL 1.5→1.25錠",      color:"#92400E", dash:[6,3] },
+];
+
+let showEvents = true;
+let showFrazil = true;
+
+// ── アノテーション生成 ────────────────────────────────────────────────────────
+function buildAnnotations() {
+  const ann = {};
+
+  // 基準値上限
+
+
+
+
+  // 正常帯（薄緑）
+
+
+  // フラジール使用期間（薄紫シェード）
+  if (showFrazil) {
+    ann["frazilBand"] = {
+      type:"box", xMin:"2025-06-28", xMax:"2025-07-19",
+      backgroundColor:"rgba(124,58,237,0.08)",
+      borderColor:"rgba(124,58,237,0.35)",
+      borderWidth:1,
+      label:{ display:false }
+    };
+  }
+
+  // イベント縦線
+  if (showEvents) {
+    EVENTS.forEach((ev, i) => {
+      ann[`evLine${i}`] = {
+        type:"line", xMin:ev.date, xMax:ev.date,
+        borderColor:ev.color,
+        borderWidth: 2,
+        borderDash: ev.dash || [],
+        label:{ display:false }
+      };
+    });
+  }
+  return ann;
+}
+
+// ── roundRect ─────────────────────────────────────────────────────────────────
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y);
+  ctx.quadraticCurveTo(x+w,y,   x+w,y+r);
+  ctx.lineTo(x+w,y+h-r);
+  ctx.quadraticCurveTo(x+w,y+h, x+w-r,y+h);
+  ctx.lineTo(x+r,y+h);
+  ctx.quadraticCurveTo(x,y+h,   x,y+h-r);
+  ctx.lineTo(x,y+r);
+  ctx.quadraticCurveTo(x,y,     x+r,y);
+  ctx.closePath();
+}
+
+// ── カスタム囲みラベルプラグイン ─────────────────────────────────────────────
+const eventLabelPlugin = {
+  id:"eventLabels",
+  afterDraw(chart) {
+    if (!showEvents) return;
+    const c      = chart.ctx;
+    const xScale = chart.scales.x;
+    const area   = chart.chartArea;
+    const FONT   = "bold 9px 'Hiragino Sans','Meiryo','MS Gothic',sans-serif";
+    const PAD_X  = 6, PAD_Y = 3;
+    const ROW_H  = 14 + PAD_Y*2 + 2;
+    const ROW_GAP= 3;
+    const MAX_ROWS = 10;
+
+    const visible = EVENTS;
+
+    c.save();
+    c.font = FONT;
+    const items = visible.map(ev => {
+      const tw = c.measureText(ev.label).width;
+      const bw = tw + PAD_X*2;
+      const bh = ROW_H;
+      const px = xScale.getPixelForValue(new Date(ev.date).getTime());
+      return { ...ev, tw, bw, bh, px, lx: px - bw/2 };
+    });
+    c.restore();
+
+    const placed = Array.from({ length:MAX_ROWS }, () => []);
+    items.forEach(item => {
+      let row = 0;
+      while (row < MAX_ROWS) {
+        const rx = item.lx + item.bw;
+        const conflict = placed[row].some(p => !(rx+2 < p.lx || item.lx > p.rx+2));
+        if (!conflict) { placed[row].push({ lx:item.lx, rx }); item.row = row; break; }
+        row++;
+      }
+      if (item.row === undefined) item.row = MAX_ROWS-1;
+    });
+
+    const TOP = area.top + 6;
+    items.forEach(item => { item.by = TOP + item.row*(ROW_H+ROW_GAP); });
+
+    items.forEach(item => {
+      const { px, lx, by, bw, bh, color, label, dash } = item;
+
+      c.save();
+      c.strokeStyle = color; c.lineWidth = 1; c.globalAlpha = 0.55;
+      c.setLineDash([2,3]);
+      c.beginPath(); c.moveTo(px, by+bh); c.lineTo(px, area.bottom); c.stroke();
+      c.restore();
+
+      c.save();
+      c.shadowColor = "rgba(0,0,0,0.10)"; c.shadowBlur = 4; c.shadowOffsetY = 1;
+      roundRect(c, lx, by, bw, bh, 4);
+      c.fillStyle = "rgba(255,255,255,0.95)"; c.fill();
+      c.restore();
+
+      c.save();
+      roundRect(c, lx, by, bw, bh, 4);
+      c.strokeStyle = color; c.lineWidth = 1.5;
+      if (dash) c.setLineDash(dash);
+      c.stroke();
+      c.restore();
+
+      c.save();
+      c.font = FONT; c.fillStyle = color;
+      c.textBaseline = "middle"; c.textAlign = "center";
+      c.fillText(label, px, by+bh/2);
+      c.restore();
+    });
+  }
+};
+
+// ── ALT最高値ラベルプラグイン ─────────────────────────────────────────────────
+const peakLabelPlugin = {
+  id:"peakLabel",
+  afterDraw(chart) {
+    const ds = chart.getDatasetMeta(0);
+    let maxPt = null, maxVal = -Infinity;
+    ds.data.forEach((pt, i) => {
+      const v = RAW[i][1];
+      if (v > maxVal) { maxVal = v; maxPt = pt; }
+    });
+    if (!maxPt) return;
+    const c = chart.ctx;
+    c.save();
+    c.font = "bold 11px 'Hiragino Sans','Meiryo',sans-serif";
+    c.fillStyle = "#E53E3E";
+    c.textAlign = "center";
+    c.fillText("▲" + maxVal, maxPt.x, maxPt.y - 10);
+    c.restore();
+  }
+};
+
+// ── グラフ描画 ────────────────────────────────────────────────────────────────
+const canvasEl = document.getElementById("myChart");
+canvasEl.width = Math.max(window.innerWidth - 60, 720);
+const ctx = canvasEl.getContext("2d");
+
+const chart = new Chart(ctx, {
+  type:"line",
+  plugins:[eventLabelPlugin, peakLabelPlugin],
+  data:{
+    datasets:[
+      {
+        label:"ALT", data:altData,
+        borderColor:"#E53E3E", backgroundColor:"rgba(229,62,62,0.07)",
+        pointBackgroundColor:"#E53E3E", pointRadius:5, pointHoverRadius:8,
+        borderWidth:2.5, tension: 0, order:1,
+      },
+      {
+        label:"AST", data:astData,
+        borderColor:"#2B6CB0", backgroundColor:"rgba(43,108,176,0.06)",
+        pointBackgroundColor:"#2B6CB0", pointRadius:4.5, pointHoverRadius:7,
+        borderWidth:2, tension: 0, order:2,
+      },
+      {
+        label:"ALP", data:alpData,
+        borderColor:"#276749", backgroundColor:"rgba(39,103,73,0.06)",
+        pointBackgroundColor:"#276749", pointRadius:4.5, pointHoverRadius:7,
+        borderWidth:2, tension: 0, order:3,
+      },
+    ]
+  },
+  options:{
+    responsive:false,
+    animation:{ duration:400 },
+    interaction:{ mode:"index", intersect:false },
+    plugins:{
+      legend:{ display:false },
+      tooltip:{
+        backgroundColor:"#fff", borderColor:"#e2e8f0", borderWidth:1,
+        titleColor:"#1e293b", bodyColor:"#334155",
+        titleFont:{ size:12, weight:"bold" }, bodyFont:{ size:12 }, padding:10,
+        callbacks:{
+          title:  items => items[0].label,
+          label:  item  => ` ${item.dataset.label}: ${item.raw.y} U/L`,
+        }
+      },
+      annotation:{ annotations:buildAnnotations() }
+    },
+    scales:{
+      x:{
+        type:"time",
+        time:{ unit:"month", tooltipFormat:"yyyy-MM-dd", displayFormats:{ month:"M月" } },
+        min:"2025-05-20", max:"2025-10-31",
+        ticks:{
+          maxRotation:0, minRotation:0,
+          font:{ size:10 }, color:"#475569", autoSkip:false,
+          callback(value) {
+            const d = new Date(value);
+            const m = d.getMonth();
+            const y = d.getFullYear();
+            return m === 0 ? [`${y}年`, "1月"] : `${m+1}月`;
+          }
+        },
+        grid:{ color:"#e2e8f0" },
+      },
+      y:{
+        min:0, max:1120,
+        ticks:{
+          font:{ size:10 }, color:"#475569",
+          callback: v => Y_TICKS.includes(v) ? v : null
+        },
+        title:{ display:true, text:"U/L", color:"#64748b", font:{ size:11 } },
+        grid:{ color:"#e2e8f0" },
+      }
+    }
+  }
+});
+
+// ── トグル ────────────────────────────────────────────────────────────────────
+function toggleEvents() {
+  showEvents = !showEvents;
+  const btn = document.getElementById("btnEvents");
+  btn.textContent = (showEvents ? "✓ " : "") + "イベントライン";
+  btn.className = "btn" + (showEvents ? "" : " off");
+  chart.options.plugins.annotation.annotations = buildAnnotations();
+  chart.update();
+}
+function toggleFrazil() {
+  showFrazil = !showFrazil;
+  const btn = document.getElementById("btnFrazil");
+  btn.textContent = (showFrazil ? "✓ " : "") + "フラジール期間";
+  btn.className = "btn" + (showFrazil ? "" : " off");
+  chart.options.plugins.annotation.annotations = buildAnnotations();
+  chart.update();
+}
+
+// ── PNG保存 ───────────────────────────────────────────────────────────────────
+function downloadPNG() {
+  const tmp = document.createElement("canvas");
+  tmp.width  = canvasEl.width;
+  tmp.height = canvasEl.height;
+  const tmpCtx = tmp.getContext("2d");
+  tmpCtx.fillStyle = "#ffffff";
+  tmpCtx.fillRect(0, 0, tmp.width, tmp.height);
+  tmpCtx.drawImage(canvasEl, 0, 0);
+
+  const link = document.createElement("a");
+  link.download = "May_Phase1_Mid_liver_chart.png";
+  link.href = tmp.toDataURL("image/png");
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}
+</script>
+<aside class="may-note"><strong>グラフ閲覧上の留意事項</strong><br>測定点間の直線は経過を読み取るための結線であり、測定していない時点の実測値を示すものではありません。縦軸の範囲は項目・期間ごとに異なります。治療イベントと検査値の時間的関係は、因果関係を確定するものではありません。検査値の採用根拠・確認範囲は「採用した検査値とその根拠」をご覧ください。</aside><p class="may-note">小さい画面ではグラフを左右にスクロールできます。</p></body>
+</html>

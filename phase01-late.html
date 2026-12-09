@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>メイの検査結果 全項目テーパリング期間 統合動態レポート（赤血球系拡張版）</title>
+<script src="assets/chart.umd.js"></script>
+<script src="assets/chartjs-plugin-annotation.min.js"></script>
+<style>
+  400;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0d1117; --surface: #161b22; --surface2: #1c2430; --border: #30363d;
+    --text-primary: #e6edf3; --text-secondary: #8b949e; --text-muted: #484f58; --accent: #58a6ff;
+  }
+  body { background: var(--bg); color: var(--text-primary); font-family: 'Noto Sans JP', sans-serif; font-weight: 300; min-height: 100vh; padding: 2rem 1.5rem 4rem; }
+  header { max-width: 1200px; margin: 0 auto 2rem; border-bottom: 1px solid var(--border); padding-bottom: 1.5rem; }
+  header .eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; letter-spacing: 0.15em; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.6rem; }
+  header h1 { font-size: 1.55rem; font-weight: 600; color: var(--text-primary); letter-spacing: -0.02em; line-height: 1.3; }
+  header h1 span { color: var(--accent); }
+  header .meta { margin-top: 0.5rem; font-size: 0.78rem; color: var(--text-secondary); font-family: 'JetBrains Mono', monospace; }
+  .grid { max-width: 1200px; margin: 0 auto; display: grid; gap: 1.5rem; grid-template-columns: 1fr; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1.5rem 1.5rem 1.2rem; }
+  .card-header { display: flex; align-items: baseline; gap: 1rem; margin-bottom: 1.2rem; flex-wrap: wrap; }
+  .card-title { font-size: 0.85rem; font-weight: 600; color: var(--text-primary); letter-spacing: 0.03em; }
+  .card-unit { font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; color: var(--text-muted); }
+  .legend-row { display: flex; flex-wrap: wrap; gap: 0.6rem 1.2rem; margin-left: auto; }
+  .legend-item { display: flex; align-items: center; gap: 0.35rem; font-size: 0.72rem; color: var(--text-secondary); font-family: 'JetBrains Mono', monospace; }
+  .legend-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .ref-note { font-size: 0.65rem; color: var(--text-muted); font-style: italic; }
+  .chart-wrap { position: relative; height: 300px; }
+  .footer-note { max-width: 1200px; margin: 2rem auto 0; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 1rem 1.5rem; font-size: 0.75rem; color: var(--text-secondary); line-height: 1.8; }
+  .footer-note strong { color: var(--text-primary); }
+</style>
+<style>.may-nav,.may-note{max-width:1200px;margin:0 auto 14px;padding:12px 16px;background:#fff;color:#334155;border:1px solid #dbe3eb;border-radius:8px;font:14px/1.7 sans-serif}.may-nav{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}.may-nav a{color:#245b89}.may-note{margin-top:16px}.chart-wrap,.co{max-width:100%}@media(max-width:600px){body{padding:8px}.header,.hd{padding:12px}.btn,.btn-dl,.bdl{min-height:36px}.footer,.ft{font-size:12px}.card{padding:10px}.card-title{font-size:14px}}</style><script src="assets/chartjs-adapter-date-fns.bundle.min.js"></script></head>
+<body><nav aria-label="掲載値の根拠" style="box-sizing:border-box;max-width:1100px;margin:12px auto;padding:8px 14px;background:#e9f4f1;color:#174438;border:1px solid #a7c7bd;border-radius:8px"><a style="color:#175343" href="data-guide.html">採用した検査値とその根拠</a></nav><aside class="may-reference-note" style="box-sizing:border-box;max-width:1100px;margin:12px auto;padding:10px 14px;border:1px solid #9bb7b2;border-radius:8px;background:#eaf4f1;color:#173e34">検査機器・測定法をまたぐため、各採血当時の基準帯は表示していません。<a style="color:#165b4d;text-decoration:underline" href="reference-guide.html">機器別の比較参考範囲と出典</a>は別表にまとめています。</aside><script>
+(() => {
+ if(!window.Chart) return;
+ const SourceChart=window.Chart;
+ window.Chart=class extends SourceChart {
+  constructor(canvas,config){
+   const options=config.options||{},scales=options.scales||{};
+   const limits=new Map();
+   for(const ds of config.data?.datasets||[]){
+    const ids=Object.keys(scales);
+    const yid=ds.yAxisID||ids.find(id=>id.startsWith('y'))||'y';
+    for(const row of ds.data||[]){
+     const v=typeof row==='number'?row:row?.y;
+     if(!Number.isFinite(v))continue;
+     const l=limits.get(yid)||[v,v];
+     l[0]=Math.min(l[0],v);l[1]=Math.max(l[1],v);limits.set(yid,l);
+    }
+   }
+   for(const [id,[lo,hi]] of limits){
+    const axis=scales[id];if(!axis||axis.type==='logarithmic')continue;
+    const pad=Math.max((hi-lo)*.035,Math.abs(hi)*.008,.001);
+    if(Number.isFinite(axis.min)&&lo<axis.min)axis.min=lo-pad;
+    if(Number.isFinite(axis.max)&&hi>=axis.max)axis.max=hi+pad;
+   }
+   super(canvas,config);
+  }
+ };
+})();
+</script>
+<nav class="may-nav"><a href="index.html">← 検査値の推移・トップページ</a><span>Donor 1 — May / Case 001</span></nav>
+
+<header>
+  <div class="eyebrow">メイ（ビーグル・メス・10歳） 全項目テーパリング期間 統合動態レポート</div>
+  <h1>メイの検査結果 <span>(全項目期間拡張・視認性最適化版)</span></h1>
+  <div class="meta">対象期間: 全項目共通 2025.10.18 〜 2026.04.18 ／ 実測日間隔の時間軸</div>
+</header>
+
+<div class="grid" id="chartGrid"></div>
+
+<div class="footer-note">
+  <strong>【アップデートのポイント】</strong><br>
+  ・<strong>赤血球系（RBC・Hb・HCT）の期間拡張</strong>：これまでの12月10日までから、<strong>2026年4月18日まで（全13ポイント）</strong>へ期間を拡張し、白血球や肝酵素等の他項目と完全に期間を統一しました。<br>
+  ・<strong>イベントアノテーションの連動</strong>：プレドニゾロン（PSL）の減量やシクロスポリン（CsA）の調整といった治療イベントのタイミングがすべてのグラフで同期して表示されます。
+</div>
+
+<script>
+// 全期間共通日時ラベル（13ポイント：2025/10/18 〜 2026/04/18）
+const DATES_FULL = ['10/18', '10/30', '11/15', '11/29', '12/10', '12/20', '1/8', '1/24', '2/7', '2/28', '3/21', '4/4', '4/18'];
+
+// 主要イベント（縦線アノテーション用）
+const fullDate = d => (Number(d.split("/")[0]) >= 10 ? "2025-" : "2026-") + d.split("/").map(x=>x.padStart(2,"0")).join("-");
+const EVENTS = [
+  { date: '10/18', label: 'CsA開始/PSL減量', color: '#7C3AED' },
+  { date: '11/15', label: 'PSL 1錠', color: '#92400E' },
+  { date: '11/29', label: 'PSL 0.75錠', color: '#92400E' },
+  { date: '12/10', label: 'PSL 0.5錠', color: '#92400E' },
+  { date: '12/20', label: 'PSL 隔日', color: '#92400E' },
+  { date: '1/8',   label: 'PSL 3日置き', color: '#92400E' },
+  { date: '2/28',  label: 'PSL 4日置き', color: '#92400E' },
+  { date: '4/4',   label: 'CsA休薬', color: '#BE185D' }
+];
+
+const ALL_DATA = [
+  { id: 'ALT', name: 'ALT（肝細胞傷害の指標）', unit: 'U/L', color: '#E53E3E', dates: DATES_FULL, data: [570, 599, 620, 501, 422, 374, 320, 427, 283, 372, 409, 926, 294], yMin: 200, yMax: 1000, step: 100 },
+  { id: 'AST', name: 'AST（肝・筋肉のダメージ指標）', unit: 'U/L', color: '#2B6CB0', dates: DATES_FULL, data: [94, 68, 72, 64, 74, 64, 70, 106, 59, 73, 72, 118, 65], yMin: 50, yMax: 130, step: 20 },
+  { id: 'ALP', name: 'ALP（胆道系や骨・肝臓の指標）', unit: 'U/L', color: '#276749', dates: DATES_FULL, data: [213, 253, 384, 281, 192, 174, 49, 206, 166, 185, 180, 237, 155], yMin: 0, yMax: 420, step: 60 },
+  { id: 'WBC', name: 'WBC（白血球総数：免疫・炎症）', unit: 'K/µL', color: '#7C3AED', dates: DATES_FULL, data: [21.3, 22.8, 26.2, 9.2, 15.2, 19.7, 10.1, 25.8, 7.0, 6.8, 10.1, 8.4, 7.8], yMin: 5.0, yMax: 30.0, step: 5.0 },
+  // RBC, Hb, HCTを全期間（13ポイント）に拡張
+  { id: 'RBC', name: 'RBC（赤血球数：造血・酸素運搬）', unit: 'M/µL', color: '#DC2626', dates: DATES_FULL, data: [4.88, 5.05, 4.91, 5.03, 5.06, 5.35, 5.7, 5.17, 5.3, 5.46, 5.06, 4.77, 4.56], yMin: 4, yMax: 6, step: 0.3 },
+  { id: 'HGB', name: 'Hb（ヘモグロビン：血色素量）', unit: 'g/dL', color: '#2563EB', dates: DATES_FULL, data: [11.4, 11.5, 11.4, 11.6, 11.5, 11.9, 12.3, 11.0, 11.3, 11.5, 10.4, 10.2, 10.0], yMin: 9.0, yMax: 13.5, step: 0.5 },
+  { id: 'HCT', name: 'HCT（ヘマトクリット：赤血球容積比）', unit: '%', color: '#059669', dates: DATES_FULL, data: [33.1, 33.9, 32.9, 34.2, 33.6, 35.1, 36.2, 32.9, 34.0, 35.0, 32.1, 30.4, 29.7], yMin: 25.0, yMax: 40.0, step: 3.0 },
+  { id: 'PLT', name: 'PLT（血小板数：止血・凝固機能）', unit: 'K/µL', color: '#ff7b72', dates: DATES_FULL, data: [null, null, null, null, null, null, 308, 376, 411, 351, 794, 348, 649], yMin: 250, yMax: 820, step: 100 },
+  { id: 'TP', name: 'TP（血漿総蛋白）', unit: 'g/dL', color: '#d2a8ff', dates: DATES_FULL, data: [null, null, null, null, null, 6.7, 7.4, 7.8, 7.5, 8.2, 8.1, 8.3, 7.9], yMin: 6.2, yMax: 8.6, step: 0.5 },
+  { id: 'ALB', name: 'ALB（アルブミン）', unit: 'g/dL', color: '#56d364', dates: DATES_FULL, data: [null, null, null, null, 3.9, 3.8, 3.8, 3.3, 3.3, 3.5, 3.2, 3.3, 3.3], yMin: 3.0, yMax: 4.1, step: 0.3 },
+  { id: 'GLOB', name: 'Glob（グロブリン・算出値: TP-ALB）', unit: 'g/dL', color: '#e36009', dates: DATES_FULL, data: [null, null, null, null, null, 2.9, 3.6, 4.5, 4.2, 4.7, 4.9, 5.0, 4.6], yMin: 2.5, yMax: 5.3, step: 0.5 },
+  { id: 'BUN', name: 'BUN（血中尿素窒素：腎機能）', unit: 'mg/dL', color: '#a5d6ff', dates: DATES_FULL, data: [null, null, 17.8, null, 21.4, 21.7, 18.3, 17.1, 16.6, 16.0, 19.2, 15.0, 16.4], yMin: 14, yMax: 24, step: 2 },
+  { id: 'CREA', name: 'CREA（クレアチニン：腎機能）', unit: 'mg/dL', color: '#ffa657', dates: DATES_FULL, data: [null, null, null, null, 0.45, 0.47, 0.52, 0.37, 0.46, 0.45, 0.49, 0.55, 0.57], yMin: 0.30, yMax: 0.65, step: 0.1 },
+  { id: 'TCHO', name: 'TCHO（総コレステロール）', unit: 'mg/dL', color: '#79c0ff', dates: DATES_FULL, data: [null, null, null, null, null, null, 140, 171, 150, 170, 190, 200, 180], yMin: 130, yMax: 210, step: 20 },
+  { id: 'TG', name: 'TG（中性脂肪）', unit: 'mg/dL', color: '#f0883e', dates: DATES_FULL, data: [null, null, null, null, null, null, null, 25, 110, 157, 86, 172, 67], yMin: 0, yMax: 190, step: 40 },
+  { id: 'LIP', name: 'LIP（リパーゼ）', unit: 'U/L', color: '#ff7b72', dates: DATES_FULL, data: [null, null, 49, null, null, 44, 65, 47, 51, 43, 40, 343, 39], yMin: 0, yMax: 360, step: 60 },
+  { id: 'TBIL', name: 'TBIL（総ビリルビン）', unit: 'mg/dL', color: '#e36009', dates: DATES_FULL, data: [null, null, null, null, null, null, 0.3, 0.2, 0.3, null, null, 0.2, 0.2], yMin: 0, yMax: 0.4, step: 0.1 },
+  { id: 'GLU', name: 'GLU（血糖値）', unit: 'mg/dL', color: '#3fb950', dates: DATES_FULL, data: [null, null, null, null, null, null, 116, 112, 100, 106, 108, 121, 121], yMin: 95, yMax: 130, step: 10 },
+  { id: 'NH3', name: 'NH3（アンモニア）', unit: 'µg/dL', color: '#8957e5', dates: DATES_FULL, data: [null, null, null, null, 46, 21, 20, 23, 31, 27, 40, 23, 28], yMin: 0, yMax: 55, step: 10 },
+  { id: 'Na', name: 'Na（ナトリウム）', unit: 'mmol/L', color: '#58a6ff', dates: DATES_FULL, data: [null, null, null, null, 151, 148, 142, 147, 146, 147, 148, 146, 147], yMin: 140, yMax: 153, step: 3 },
+  { id: 'K', name: 'K（カリウム）', unit: 'mmol/L', color: '#56d364', dates: DATES_FULL, data: [null, null, null, null, 4.1, 4.5, 4.5, 4.5, 4.5, 4.2, 4.4, 4.3, 4.5], yMin: 3.9, yMax: 4.7, step: 0.2 },
+  { id: 'Cl', name: 'Cl（クロール）', unit: 'mmol/L', color: '#ffa657', dates: DATES_FULL, data: [null, null, null, null, 99, 100, 102, 106, 102, 101, 98, 97, 103], yMin: 95, yMax: 108, step: 3 }
+];
+
+function refBandPlugin(lo, hi) {
+  const fc = 'rgba(88,166,255,0.07)';
+  const sc = 'rgba(88,166,255,0.35)';
+  return {
+    id: 'refBand_' + Math.random().toString(36).slice(2),
+    beforeDraw(chart) {
+      const { ctx, chartArea: a, scales: { y } } = chart;
+      if (!y || !a) return;
+      if (hi > 9000) {
+        const yPix = y.getPixelForValue(lo);
+        ctx.save();
+        ctx.strokeStyle = sc;
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(a.left, yPix);
+        ctx.lineTo(a.right, yPix);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.font = "10px 'JetBrains Mono',monospace";
+        ctx.fillStyle = sc;
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText('下限 ' + lo, a.right - 4, yPix - 3);
+        ctx.restore();
+        return;
+      }
+      const yLo = y.getPixelForValue(lo);
+      const yHi = y.getPixelForValue(hi);
+      ctx.save();
+      ctx.fillStyle = fc;
+      ctx.fillRect(a.left, Math.min(yLo, yHi), a.width, Math.abs(yHi - yLo));
+      ctx.strokeStyle = sc;
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([5, 4]);
+      [yLo, yHi].forEach(yp => {
+        ctx.beginPath(); ctx.moveTo(a.left, yp); ctx.lineTo(a.right, yp); ctx.stroke();
+      });
+      ctx.restore();
+    }
+  };
+}
+
+function buildAnnotations(lo, hi, datesList) {
+  let anns = {};
+
+  EVENTS.forEach((ev, idx) => {
+    const index = datesList.indexOf(ev.date);
+    if (index !== -1) {
+      anns[`ev_${idx}`] = {
+        type: 'line',
+        xMin: fullDate(ev.date),
+        xMax: fullDate(ev.date),
+        borderColor: ev.color,
+        borderWidth: 1.2,
+        borderDash: [3, 3],
+        label: {
+          display: true,
+          content: ev.label,
+          position: 'end',
+          font: { size: 9, family: "'JetBrains Mono', monospace" },
+          color: ev.color,
+          backgroundColor: 'rgba(22,27,34,0.85)',
+          yAdjust: -4 * (idx % 3)
+        }
+      };
+    }
+  });
+  return anns;
+}
+
+const grid = document.getElementById('chartGrid');
+
+ALL_DATA.forEach(item => {
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.innerHTML = `
+    <div class="card-header">
+      <span class="card-title">${item.name}</span><span class="card-unit">${item.unit}</span>
+      <div class="legend-row">
+        <span class="legend-item"><span class="legend-dot" style="background:${item.color}"></span>${item.id}</span>
+        
+      </div>
+    </div>
+    <div class="chart-wrap"><canvas id="c${item.id}"></canvas></div>
+  `;
+  grid.appendChild(card);
+
+  new Chart(document.getElementById(`c${item.id}`), {
+    type: 'line',
+    data: {
+      labels: item.dates.map(fullDate),
+      datasets: [{
+        label: item.id,
+        data: item.data.map((y,i)=>({x:fullDate(item.dates[i]),y})),
+        borderColor: item.color,
+        backgroundColor: item.color + '22',
+        borderWidth: 2.5,
+        pointRadius: 4.5,
+        pointBackgroundColor: item.color,
+        fill: true,
+        tension: 0,
+        spanGaps: false
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'nearest', axis: 'x', intersect: false },
+      layout: {
+        padding: { left: 20, right: 20 }
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#1c2430', borderColor: '#30363d', borderWidth: 1,
+          titleColor: '#e6edf3', bodyColor: '#8b949e',
+          callbacks: { title: (items) => `採血日: ${item.dates[items[0].dataIndex]}` }
+        },
+        annotation: {
+          annotations: buildAnnotations(0, 0, item.dates)
+        }
+      },
+      scales: {
+        x: {
+          type: "time", time: {unit:"month",tooltipFormat:"yyyy-MM-dd",displayFormats:{month:"yyyy/MM"}}, min:"2025-10-11",max:"2026-04-25",
+          grid: { color: 'rgba(48,54,61,0.8)' },
+          ticks: { color: '#8b949e', font: { family: "'JetBrains Mono',monospace", size: 11 } }
+        },
+        y: { 
+          min: item.yMin, 
+          max: item.yMax, 
+          grid: { color: 'rgba(48,54,61,0.8)' }, 
+          ticks: { color: '#8b949e', font: { family: "'JetBrains Mono',monospace", size: 10 }, stepSize: item.step } 
+        }
+      }
+    },
+    plugins: []
+  });
+});
+</script>
+<aside class="may-note"><strong>グラフ閲覧上の留意事項</strong><br>測定点間の直線は経過を読み取るための結線であり、測定していない時点の実測値を示すものではありません。縦軸の範囲は項目・期間ごとに異なります。治療イベントと検査値の時間的関係は、因果関係を確定するものではありません。検査値の採用根拠・確認範囲は「採用した検査値とその根拠」をご覧ください。</aside><aside style="margin:10px auto;padding:10px 14px;max-width:1100px;background:#f1f5f9;color:#183148;border-radius:8px"><h2 style="font-size:17px">追加共有カルテ・薬物濃度（転記照合）</h2><p>2025年11月15日のBUN 17.8 mg/dLとリパーゼ 49 U/Lを各グラフに追補しました。</p><p>シクロスポリン血中濃度（外注・記録日）</p><ul><li>2025年12月11日：46 ng/mL</li><li>2026年1月9日：86 ng/mL</li></ul><p>後期修正版一覧表と追加転記で一致。原票画像は未照合です。採血と服薬の時刻関係が未確認のため、他の検査と同じ折れ線にはせず、参照範囲も付けていません。</p></aside></body>
+</html>

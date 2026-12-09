@@ -154,7 +154,7 @@ a{color:var(--accent)} .notice{line-height:1.8;margin-top:1rem;font-size:.85rem;
   }
  };
 })();
-</script><aside role="note" style="margin:12px auto;padding:10px 14px;max-width:1100px;background:#fff2d8;color:#513a15;border:1px solid #d6bb82;border-radius:8px;line-height:1.6">2026年9月2日転院前・9月12日のALTは ▲ が &gt;1000 U/L を示します。9月19日19:32の原票表記は RDV 10.0 fL（飼い主による単位確認）。PDWとの対応が未確定のためPDW系列には加えていません。</aside>
+</script><aside role="note" style="margin:12px auto;padding:10px 14px;max-width:1100px;background:#fff2d8;color:#513a15;border:1px solid #d6bb82;border-radius:8px;line-height:1.6">2026年9月2日転院前・9月12日のALTは ▲ が &gt;1000 U/L を示します。転院前のALT &gt;1000 U/L（希釈測定なし）、AST 733 U/L、CRP 9.1 mg/dLは、飼い主による原本確認済みです。9月19日19:32の原票表記は RDV 10.0 fL（飼い主による単位確認）。PDWとの対応が未確定のためPDW系列には加えていません。</aside>
 
 <header>
   <div class="eyebrow">Donor 1 — May / Case 001</div>
@@ -354,7 +354,7 @@ SECTIONS.forEach(section => {
               bodyColor: '#8b949e',
               callbacks: {
                 title: (items) => `測定: ${DATES[items[0].dataIndex]}`,
-                label: (context) => context.dataIndex===1 ? `測定値: ${context.parsed.y} ${item.unit}（既存資料に基づく統一単位）` : item.id==='ALT' && [0,8].includes(context.dataIndex) ? (context.dataIndex===8 ? '測定値: >1000 U/L（飼い主による原本確認済み・希釈測定なし）' : '測定値: >1000 U/L（台帳表記、原票未照合）') : `測定値: ${context.parsed.y} ${item.unit}`
+                label: (context) => context.dataIndex===1 ? `測定値: ${context.parsed.y} ${item.unit}（既存資料に基づく統一単位）` : item.id==='ALT' && [0,8].includes(context.dataIndex) ? '測定値: >1000 U/L（飼い主による原本確認済み・希釈測定なし）' : `測定値: ${context.parsed.y} ${item.unit}`
               }
             }
           },

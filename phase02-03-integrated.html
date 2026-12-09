@@ -749,7 +749,7 @@ new Chart(document.getElementById('cALT'), {
   data: { datasets: [lineDS('#E53E3E', ALT, 'ALT', { fill: true, borderWidth: 2.5 })] },
   options: (() => {
     const o = commonOptions(0, 2600, 200);
-    o.plugins.tooltip.callbacks.label = (ctx) => ctx.parsed.y == null ? 'ALT: 未測定' : (ALT_LIMIT_DATES.includes(DATES[ctx.dataIndex]) && ctx.parsed.y === 1000 ? (DATES[ctx.dataIndex]==='9/12' ? 'ALT: >1000 U/L（飼い主による原本確認済み・希釈測定なし）' : 'ALT: >1000 U/L（台帳表記・原票画像未照合）') : `ALT: ${ctx.parsed.y} U/L`);
+    o.plugins.tooltip.callbacks.label = (ctx) => ctx.parsed.y == null ? 'ALT: 未測定' : (ALT_LIMIT_DATES.includes(DATES[ctx.dataIndex]) && ctx.parsed.y === 1000 ? 'ALT: >1000 U/L（飼い主による原本確認済み・希釈測定なし）' : `ALT: ${ctx.parsed.y} U/L`);
     return o;
   })(),
   plugins: [phaseBgPlugin(), eventPlugin(), altLimitMarker].filter(Boolean)
@@ -964,5 +964,5 @@ new Chart(document.getElementById('cGLOB'), {
   plugins: [phaseBgPlugin(), eventPlugin()].filter(Boolean)
 });
 </script>
-<aside class="may-note">測定点間の直線は実測値ではありません。欠測値は補完していません。炎症波・輸血の帯は元資料の表示区間であり、病態や因果関係を確定するものではありません。9/2のフェーズ境界は日単位です。小さい画面ではグラフを横スクロールできます。確認範囲は「採用した検査値とその根拠」に示しています。</aside><style>.may-sep{max-width:1000px;margin:18px auto;padding:14px 20px;color:#243c42;background:#edf5f5;border:1px solid #9eb8b9;border-radius:10px;line-height:1.65}.may-sep summary{cursor:pointer;font-weight:700}.may-sep p{margin:.4em 0}.may-source-values{display:grid;grid-template-columns:minmax(80px,1fr) 2fr;gap:2px 10px;max-width:600px}.may-source-values dt,.may-source-values dd{margin:0;padding:2px 0;border-bottom:1px solid #d0dfdf}.may-sep a{color:#155970}</style><aside class="may-sep"><strong>9月2日の出典追補：</strong>午前のALT &gt;1000 U/LとCRP 9.1 mg/dLは、共有カルテ転記と一致しました。9.1を輸血後22:30の値としては扱いません。<a href="phase03.html">転院前後の検査・尿検査の照合記録</a></aside></body>
+<aside class="may-note">測定点間の直線は実測値ではありません。欠測値は補完していません。炎症波・輸血の帯は元資料の表示区間であり、病態や因果関係を確定するものではありません。9/2のフェーズ境界は日単位です。小さい画面ではグラフを横スクロールできます。確認範囲は「採用した検査値とその根拠」に示しています。</aside><style>.may-sep{max-width:1000px;margin:18px auto;padding:14px 20px;color:#243c42;background:#edf5f5;border:1px solid #9eb8b9;border-radius:10px;line-height:1.65}.may-sep summary{cursor:pointer;font-weight:700}.may-sep p{margin:.4em 0}.may-source-values{display:grid;grid-template-columns:minmax(80px,1fr) 2fr;gap:2px 10px;max-width:600px}.may-source-values dt,.may-source-values dd{margin:0;padding:2px 0;border-bottom:1px solid #d0dfdf}.may-sep a{color:#155970}</style><aside class="may-sep"><strong>9月2日の出典追補：</strong>転院前のALT &gt;1000 U/L（希釈測定なし）、AST 733 U/L、CRP 9.1 mg/dLは、飼い主による原本確認済みです。9.1を輸血後22:30の値としては扱いません。<a href="phase03.html">転院前後の検査・尿検査の照合記録</a></aside></body>
 </html>

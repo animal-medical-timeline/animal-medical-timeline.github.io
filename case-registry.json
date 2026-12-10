@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "cases": [
+    {
+      "id": "Case 001",
+      "donor": "Donor 1",
+      "name": "May",
+      "href": "#case",
+      "databaseVersion": "1.5",
+      "recordCount": 1228,
+      "status": "収録済み"
+    }
+  ]
+}
